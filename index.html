@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trocas Gertec · SRG Tecnologia</title>
+<meta name="description" content="Painel de trocas de maquininhas Gertec · Rede Cacique">
+<meta name="theme-color" content="#27498f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2327498f'/%3E%3Ctext x='32' y='41' font-family='Arial' font-weight='700' font-size='22' fill='white' text-anchor='middle'%3ESRG%3C/text%3E%3C/svg%3E">
+<style>
+  html, body { margin:0; height:100%; background:#f4f5f8; }
+  iframe { position:fixed; inset:0; width:100%; height:100%; border:0; display:block; }
+  .carregando { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; font:600 15px system-ui, sans-serif; color:#5f6b85; }
+</style>
+</head>
+<body>
+<div class="carregando">Carregando…</div>
+<iframe id="app" title="Trocas Gertec" allow="camera; microphone; clipboard-read; clipboard-write; fullscreen"></iframe>
+<script>
+  // o sistema roda no Google Apps Script; esta página só dá o endereço próprio (trocasgertec.srgtecnologia.com.br)
+  var APP = 'https://script.google.com/macros/s/AKfycbx-0nSb387OMlmggGpILQSfTZIysNwuVK4J0NVodgLhay0PNQokjw4pCwUdNAyrVvO6/exec';
+  document.getElementById('app').src = APP + location.search;   // repassa ?teste=1, ?v=… etc.
+</script>
+</body>
+</html>
