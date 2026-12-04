@@ -25,18 +25,60 @@
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
-  html, body { margin:0; height:100%; background:#f4f5f8; }
-  iframe { position:fixed; inset:0; width:100%; height:100%; border:0; display:block; }
+  html, body { margin:0; height:100%; background:#f4f5f8; overflow:hidden; }
+  iframe { position:fixed; inset:0; width:100%; height:100%; border:0; display:block; background:#f4f5f8; }
+  iframe.oculta { visibility:hidden; pointer-events:none; }
   .carregando { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; font:600 15px system-ui, sans-serif; color:#5f6b85; }
 </style>
 </head>
 <body>
-<div class="carregando">Carregando…</div>
-<iframe id="app" title="Trocas Gertec" allow="camera; microphone; clipboard-read; clipboard-write; fullscreen"></iframe>
+<div class="carregando" id="carregando">Carregando…</div>
 <script>
-  // o sistema roda no Google Apps Script; esta página só dá o endereço próprio (trocasgertec.srgtecnologia.com.br)
+  // O sistema roda no Google Apps Script; esta página dá o endereço próprio e deixa as áreas (SRG, Financeiro, TI, Posto, Gestor)
+  // carregadas lado a lado: trocar de área é instantâneo e cada uma continua se atualizando sozinha.
   var APP = 'https://script.google.com/macros/s/AKfycbx-0nSb387OMlmggGpILQSfTZIysNwuVK4J0NVodgLhay0PNQokjw4pCwUdNAyrVvO6/exec';
-  document.getElementById('app').src = APP + location.search;   // repassa ?teste=1, ?v=… etc.
+  var quadros = {}, visivel = null, avisado = false;
+  function novoQuadro(n, busca, oculto) {
+    var f = document.createElement('iframe');
+    f.title = 'Trocas Gertec'; f.allow = 'camera; microphone; clipboard-read; clipboard-write; fullscreen';
+    if (oculto) f.className = 'oculta';
+    f.src = APP + busca; document.body.appendChild(f);
+    quadros[n] = { f: f, busca: busca, win: null };
+    return quadros[n];
+  }
+  // primeira tela: o que veio no endereço (?s=…&area=…, ?teste=1, ?v=…)
+  var inicial = novoQuadro('ini', location.search, false); visivel = 'ini';
+  function doGoogle(o) { try { return /(^|\.)googleusercontent\.com$/.test(new URL(o).hostname); } catch (e) { return false; } }
+  function mostrar(n, de) {
+    var q = quadros[n]; if (!q || n === visivel) return;
+    var antes = quadros[visivel];
+    q.f.classList.remove('oculta');
+    if (antes) antes.f.classList.add('oculta');
+    visivel = n;
+    if (q.win) q.win.postMessage({ tipo: 'srg-mostrar', de: de }, '*');
+    try { history.replaceState(null, '', '/' + q.busca); } catch (e) {}   // F5 continua na mesma área
+  }
+  window.addEventListener('message', function (ev) {
+    if (!doGoogle(ev.origin)) return;
+    var d = ev.data || {};
+    if (d.tipo === 'srg-areas') {
+      document.getElementById('carregando').style.display = 'none';
+      ev.source.postMessage({ tipo: 'srg-wrapper-ok' }, '*');
+      // quem mandou: guarda a janela do quadro daquela área (para avisar quando ela aparecer)
+      if (visivel === 'ini' && !quadros[d.n]) { quadros[d.n] = inicial; delete quadros.ini; visivel = d.n; }
+      if (quadros[d.n]) quadros[d.n].win = ev.source;
+      if (!avisado) {   // pré-carrega as outras áreas, uma de cada vez, sem atrapalhar a primeira
+        avisado = true;
+        (d.links || []).filter(function (l) { return !quadros[l.n]; }).forEach(function (l, i) {
+          setTimeout(function () { if (!quadros[l.n]) novoQuadro(l.n, new URL(l.href).search, true); }, 1500 + i * 1500);
+        });
+      }
+    }
+    if (d.tipo === 'srg-ir') {
+      if (!quadros[d.n]) novoQuadro(d.n, new URL(d.href).search, true);
+      mostrar(d.n, d.de);
+    }
+  });
 </script>
 </body>
 </html>
