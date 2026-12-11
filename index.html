@@ -46,8 +46,19 @@
     quadros[n] = { f: f, busca: busca, win: null };
     return quadros[n];
   }
-  // primeira tela: o que veio no endereço (?s=…&area=…, ?teste=1, ?v=…)
-  var inicial = novoQuadro('ini', location.search, false); visivel = 'ini';
+  // "Manter conectado": a sessão fica guardada nesta página (endereço próprio) e abre o painel direto, sem login
+  var P = new URLSearchParams(location.search), CH = 'srgSessao' + (P.get('teste') === '1' ? 'T' : '');
+  function ler() { try { return localStorage.getItem(CH) || ''; } catch (e) { return ''; } }
+  function gravar(v) { try { v ? localStorage.setItem(CH, v) : localStorage.removeItem(CH); } catch (e) {} }
+  var busca = location.search;
+  if (P.has('sair')) {   // Sair / sessão expirada: esquece a sessão deste aparelho e mostra o login
+    gravar(''); P.delete('sair'); busca = P.toString() ? '?' + P.toString() : '';
+    try { history.replaceState(null, '', '/' + busca); } catch (e) {}
+  } else if (!P.has('s') && !P.has('k') && !P.has('v') && ler()) {
+    busca = '?r=' + encodeURIComponent(ler()) + (P.get('teste') === '1' ? '&teste=1' : '');
+  }
+  // primeira tela: o que veio no endereço (?s=…&area=…, ?teste=1, ?v=…) ou a sessão guardada
+  var inicial = novoQuadro('ini', busca, false); visivel = 'ini';
   function doGoogle(o) { try { return /(^|\.)googleusercontent\.com$/.test(new URL(o).hostname); } catch (e) { return false; } }
   function mostrar(n, de) {
     var q = quadros[n]; if (!q || n === visivel) return;
@@ -74,6 +85,7 @@
         });
       }
     }
+    if (d.tipo === 'srg-sessao') { gravar(d.sessao || ''); return; }   // login avisou (entrou com "manter conectado", saiu ou trocou de usuário)
     if (d.tipo === 'srg-ir') {
       if (!quadros[d.n]) novoQuadro(d.n, new URL(d.href).search, true);
       mostrar(d.n, d.de);
